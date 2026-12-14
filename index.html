@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Хвостик — история болезни</title>
+<style>
+  :root {
+    --bg: #f4f6f8;
+    --card: #ffffff;
+    --text: #1f2933;
+    --muted: #6b7785;
+    --accent: #2f7d6d;
+    --accent-soft: #e3f1ee;
+    --border: #dde3e9;
+    --warn: #fff4e0;
+    --warn-border: #f0c36d;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+  }
+  header {
+    background: var(--accent);
+    color: #fff;
+    padding: 28px 16px;
+  }
+  .wrap { max-width: 960px; margin: 0 auto; padding: 0 16px; }
+  header h1 { margin: 0 0 4px; font-size: 28px; }
+  header p { margin: 0; opacity: .9; }
+
+  .profile {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px 20px;
+    margin: 20px 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 10px 20px;
+  }
+  .profile dt { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  .profile dd { margin: 0 0 4px; font-weight: 600; }
+
+  nav.toc {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 20px;
+    margin-bottom: 20px;
+  }
+  nav.toc strong { display: block; margin-bottom: 6px; }
+  nav.toc a {
+    display: inline-block;
+    margin: 2px 6px 2px 0;
+    padding: 3px 10px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    border-radius: 999px;
+    text-decoration: none;
+    font-size: 14px;
+  }
+  nav.toc a:hover { background: var(--accent); color: #fff; }
+
+  .visit {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 20px;
+    scroll-margin-top: 16px;
+  }
+  .visit-head { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: baseline; border-bottom: 1px solid var(--border); padding-bottom: 10px; margin-bottom: 14px; }
+  .visit-date { font-size: 20px; font-weight: 700; color: var(--accent); }
+  .visit-title { font-size: 18px; font-weight: 600; }
+  .visit-meta { color: var(--muted); font-size: 14px; width: 100%; }
+  .visit-notes { white-space: pre-line; margin: 0 0 16px; }
+
+  h3 { margin: 18px 0 8px; font-size: 15px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+
+  .video-item { margin-bottom: 18px; }
+  .video-caption { font-weight: 600; margin-bottom: 6px; }
+  .video-box { background: #000; border-radius: 8px; overflow: hidden; }
+  .video-box video { display: block; width: 100%; max-height: 70vh; background: #000; }
+  .video-status {
+    padding: 28px 16px;
+    color: #cbd5df;
+    text-align: center;
+    font-size: 14px;
+  }
+  .video-fallback {
+    background: var(--warn);
+    border: 1px solid var(--warn-border);
+    border-radius: 8px;
+    padding: 12px 14px;
+    font-size: 14px;
+    color: var(--text);
+  }
+  .video-fallback a { color: var(--accent); font-weight: 600; }
+  .video-fallback > * + * { margin-top: 8px; }
+  .video-fallback .hint { color: var(--muted); font-size: 13px; }
+  .btn {
+    font: inherit;
+    font-weight: 600;
+    background: var(--accent);
+    color: #fff;
+    border: 0;
+    border-radius: 8px;
+    padding: 9px 16px;
+    cursor: pointer;
+  }
+  .btn:hover { filter: brightness(1.1); }
+  .btn:disabled { opacity: .6; cursor: default; }
+  .progress { height: 8px; background: #e6e9ed; border-radius: 4px; overflow: hidden; }
+  .progress > div { height: 100%; width: 0; background: var(--accent); transition: width .2s; }
+  .conv-status { font-size: 13px; color: var(--muted); }
+  .conv-error { font-size: 13px; color: #b3261e; }
+  .dl-link { display: inline-block; margin-top: 6px; font-size: 13px; color: var(--accent); }
+
+  ul.docs { list-style: none; margin: 0; padding: 0; }
+  ul.docs li { margin: 6px 0; }
+  ul.docs a {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 14px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    text-decoration: none;
+    color: var(--text);
+    background: #fafbfc;
+  }
+  ul.docs a:hover { border-color: var(--accent); background: var(--accent-soft); }
+  .pdf-badge { background: #d64545; color: #fff; font-size: 11px; font-weight: 700; padding: 2px 6px; border-radius: 4px; }
+
+  .empty { color: var(--muted); font-style: italic; }
+  footer { text-align: center; color: var(--muted); font-size: 13px; padding: 24px 0 40px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <h1>Хвостик — история болезни</h1>
+    <p>Австралийская овчарка · записи по обращениям к ветеринару</p>
+  </div>
+</header>
+
+<main class="wrap">
+  <dl class="profile" id="profile"></dl>
+  <nav class="toc" id="toc" hidden><strong>Даты обращений</strong></nav>
+  <div id="visits"></div>
+</main>
+
+<footer>Хвостик · медицинская карта</footer>
+
+<script>
+/* =====================================================================
+   ДАННЫЕ — единственное место, которое нужно редактировать.
+   Каждое обращение к ветеринару — один объект в массиве VISITS.
+
+   videos[].url — публичная ссылка на файл на Яндекс Диске
+                  (https://disk.yandex.ru/d/... или https://yadi.sk/...)
+                  либо прямая ссылка на видеофайл.
+   docs[].url   — ссылка на PDF (публичная ссылка Диска или прямая).
+   ===================================================================== */
+const DOG = {
+  "Кличка": "Хвостик",
+  "Порода": "Австралийская овчарка",
+  "Дата рождения": "— заполнить —",
+  "Пол": "— заполнить —",
+  "Окрас": "— заполнить —",
+  "Чип / клеймо": "— заполнить —"
+};
+
+const VISITS = [
+  {
+    date: "2026-12-01",                       // ГГГГ-ММ-ДД
+    title: "Пример обращения (заменить)",
+    clinic: "Клиника / врач",
+    notes: "Жалобы, осмотр, диагноз, назначения.\nМожно писать в несколько строк.",
+    videos: [
+      { title: "Пример видео", url: "https://disk.yandex.ru/d/hHiG_4uzFyjYEQ" }
+    ],
+    docs: [
+      { title: "Пример PDF-документа", url: "https://example.com/document.pdf" }
+    ]
+  }
+];
+
+/* ===================================================================== */
+
+const YA_API = "https://cloud-api.yandex.net/v1/disk/public/resources/download?public_key=";
+const isYandexPublic = u => /^https?:\/\/(disk\.yandex\.[a-z]+|yadi\.sk)\/(d|i)\//i.test(u);
+
+function el(tag, props = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (k === "class") node.className = v;
+    else if (k === "text") node.textContent = v;
+    else node.setAttribute(k, v);
+  }
+  children.flat().forEach(c => c && node.append(c));
+  return node;
+}
+
+function fmtDate(iso) {
+  const d = new Date(iso + "T00:00:00");
+  if (isNaN(d)) return iso;
+  return new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "long", year: "numeric" }).format(d);
+}
+
+/* Публичная ссылка Диска -> временная прямая ссылка на файл */
+async function resolveDirectUrl(url) {
+  if (!isYandexPublic(url)) return url;
+  const r = await fetch(YA_API + encodeURIComponent(url));
+  if (!r.ok) throw new Error("Yandex API " + r.status);
+  const j = await r.json();
+  if (!j.href) throw new Error("no href");
+  return j.href;
+}
+
+/* =====================================================================
+   Преобразование в MP4 прямо в браузере (ffmpeg.wasm, однопоточная сборка).
+   Библиотека грузится лениво, только когда пользователь нажал кнопку.
+   ===================================================================== */
+const FF = { ffmpeg: "0.12.10", util: "0.12.1", core: "0.12.6" };
+const CDN = "https://cdn.jsdelivr.net/npm/";
+const MAX_BYTES = 300 * 1024 * 1024;   // выше этого лимита не пытаемся конвертировать
+
+function loadScript(src) {
+  return new Promise((resolve, reject) => {
+    const s = document.createElement("script");
+    s.src = src;
+    s.onload = resolve;
+    s.onerror = () => reject(new Error("Не удалось загрузить " + src));
+    document.head.append(s);
+  });
+}
+
+let ffmpegPromise = null;
+let onFfProgress = null;
+let ffQueue = Promise.resolve();       // один экземпляр ffmpeg обрабатывает одно видео за раз
+
+function getFFmpeg() {
+  if (!ffmpegPromise) {
+    ffmpegPromise = (async () => {
+      await loadScript(`${CDN}@ffmpeg/ffmpeg@${FF.ffmpeg}/dist/umd/ffmpeg.js`);
+      await loadScript(`${CDN}@ffmpeg/util@${FF.util}/dist/umd/index.js`);
+      const { FFmpeg } = window.FFmpegWASM;
+      const { toBlobURL } = window.FFmpegUtil;
+      const ff = new FFmpeg();
+      ff.on("progress", ({ progress }) => { if (onFfProgress) onFfProgress(progress); });
+      // воркер ffmpeg запускается как module-воркер (без importScripts),
+      // поэтому ядро нужно в ESM-сборке, а не в UMD
+      const core = `${CDN}@ffmpeg/core@${FF.core}/dist/esm/`;
+      await ff.load({
+        // воркер с чужого домена браузер не запустит, поэтому отдаём его как blob:
+        classWorkerURL: await toBlobURL(`${CDN}@ffmpeg/ffmpeg@${FF.ffmpeg}/dist/umd/814.ffmpeg.js`, "text/javascript"),
+        coreURL: await toBlobURL(core + "ffmpeg-core.js", "text/javascript"),
+        wasmURL: await toBlobURL(core + "ffmpeg-core.wasm", "application/wasm")
+      });
+      return ff;
+    })().catch(e => { ffmpegPromise = null; throw e; });
+  }
+  return ffmpegPromise;
+}
+
+async function downloadBytes(url, onProgress) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error("скачивание файла: HTTP " + r.status);
+  const total = +r.headers.get("content-length") || 0;
+  if (total > MAX_BYTES) {
+    throw new Error("файл слишком большой (" + Math.round(total / 1048576) + " МБ) для преобразования в браузере");
+  }
+  const reader = r.body.getReader();
+  const chunks = [];
+  let got = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    chunks.push(value);
+    got += value.length;
+    if (got > MAX_BYTES) throw new Error("файл слишком большой для преобразования в браузере");
+    if (total) onProgress(got / total);
+  }
+  return new Uint8Array(await new Blob(chunks).arrayBuffer());
+}
+
+/* ffmpeg.wasm работает через module-воркер из blob:. При открытии страницы как
+   файла (file://) Chrome такой воркер блокирует, а библиотека в этом случае
+   зависает без ошибки. Проверяем заранее, чтобы не качать 32 МБ впустую. */
+let workerCheck = null;
+function checkWorkerSupport() {
+  if (!workerCheck) {
+    workerCheck = new Promise((resolve, reject) => {
+      const fail = () => {
+        const local = location.protocol === "file:";
+        reject(new Error(local
+          ? "страница открыта как файл (file://), браузер запрещает в этом режиме запуск воркера. " +
+            "Запустите страницу через локальный сервер (в папке с index.html выполните: python3 -m http.server 8000 и откройте http://localhost:8000) " +
+            "или разместите её на хостинге (https)"
+          : "браузер не смог запустить фоновый воркер"));
+      };
+      let url, w, timer;
+      try {
+        url = URL.createObjectURL(new Blob(["self.postMessage('ok')"], { type: "text/javascript" }));
+        w = new Worker(url, { type: "module" });
+      } catch (e) { fail(); return; }
+      const done = ok => {
+        clearTimeout(timer);
+        w.terminate();
+        URL.revokeObjectURL(url);
+        ok ? resolve() : fail();
+      };
+      w.onmessage = () => done(true);
+      w.onerror = () => done(false);
+      timer = setTimeout(() => done(false), 5000);
+    });
+    workerCheck.catch(() => { workerCheck = null; });
+  }
+  return workerCheck;
+}
+
+function convertToMp4(url, ui) {
+  const job = ffQueue.then(async () => {
+    await checkWorkerSupport();
+    ui.status("Загрузка библиотеки ffmpeg (около 32 МБ при первом запуске)…");
+    ui.progress(0);
+    const ff = await getFFmpeg();
+
+    ui.status("Скачивание видео…");
+    const direct = await resolveDirectUrl(url);
+    const data = await downloadBytes(direct, p => ui.progress(p));
+
+    ui.status("Преобразование в MP4…");
+    ui.progress(0);
+    await ff.writeFile("in.avi", data);
+    onFfProgress = p => ui.progress(p);
+    try {
+      const code = await ff.exec([
+        "-i", "in.avi",
+        "-c:v", "libx264", "-preset", "ultrafast", "-crf", "28", "-pix_fmt", "yuv420p",
+        "-c:a", "aac",
+        "-movflags", "+faststart",
+        "out.mp4"
+      ]);
+      if (code !== 0) throw new Error("ffmpeg завершился с кодом " + code);
+      const out = await ff.readFile("out.mp4");
+      return new Blob([out.buffer], { type: "video/mp4" });
+    } finally {
+      onFfProgress = null;
+      try { await ff.deleteFile("in.avi"); } catch (_) {}
+      try { await ff.deleteFile("out.mp4"); } catch (_) {}
+    }
+  });
+  ffQueue = job.catch(() => {});       // ошибка одного видео не должна блокировать очередь
+  return job;
+}
+
+function buildVideo(v) {
+  const box = el("div", { class: "video-box" });
+  const status = el("div", { class: "video-status", text: "Загрузка видео…" });
+  box.append(status);
+
+  const wrap = el("div", { class: "video-item" },
+    el("div", { class: "video-caption", text: v.title || "Видео" }),
+    box
+  );
+
+  const playBlob = (blob, name) => {
+    const url = URL.createObjectURL(blob);
+    const video = el("video", { controls: "", playsinline: "", autoplay: "" });
+    video.src = url;
+    box.replaceChildren(video);
+    box.style.background = "#000";
+    wrap.append(el("a", { class: "dl-link", href: url, download: name, text: "Скачать преобразованный MP4" }));
+  };
+
+  const showFallback = reason => {
+    box.replaceChildren();
+    box.style.background = "transparent";
+
+    const btn = el("button", { class: "btn", type: "button", text: "Преобразовать и воспроизвести" });
+    const bar = el("div", { class: "progress", hidden: "" }, el("div"));
+    const info = el("div", { class: "conv-status" });
+    const err = el("div", { class: "conv-error" });
+
+    const fb = el("div", { class: "video-fallback" },
+      el("div", { text: "Браузер не может воспроизвести этот файл напрямую (скорее всего, это AVI). " + (reason || "") }),
+      el("div", { class: "hint", text: "Можно преобразовать его в MP4 прямо в браузере. При первом запуске скачается библиотека около 32 МБ, сам файл тоже загрузится целиком в память. Длинные ролики конвертируются медленно, на телефоне лучше не пробовать." }),
+      btn, bar, info, err,
+      el("div", {}, el("a", { href: v.url, target: "_blank", rel: "noopener", text: "Открыть или скачать оригинал" }))
+    );
+    box.append(fb);
+
+    btn.addEventListener("click", async () => {
+      btn.disabled = true;
+      err.textContent = "";
+      bar.hidden = false;
+      const setPct = p => { bar.firstChild.style.width = Math.max(0, Math.min(100, p * 100)) + "%"; };
+      setPct(0);
+      try {
+        const blob = await convertToMp4(v.url, {
+          status: t => { info.textContent = t; },
+          progress: setPct
+        });
+        playBlob(blob, (v.title || "video") + ".mp4");
+      } catch (e) {
+        console.error(e);
+        bar.hidden = true;
+        info.textContent = "";
+        err.textContent = "Не удалось преобразовать: " + (e && e.message ? e.message : e);
+        btn.disabled = false;
+        btn.textContent = "Повторить";
+      }
+    });
+  };
+
+  (async () => {
+    let src;
+    try {
+      src = await resolveDirectUrl(v.url);
+    } catch (e) {
+      showFallback("Не удалось получить прямую ссылку на файл.");
+      return;
+    }
+    const video = el("video", { controls: "", playsinline: "", preload: "metadata" });
+    let failed = false;
+    video.addEventListener("error", () => {
+      if (failed) return;
+      failed = true;
+      showFallback();
+    });
+    video.addEventListener("loadedmetadata", () => status.remove());
+    video.src = src;
+    box.replaceChildren(video);
+  })();
+
+  return wrap;
+}
+
+function buildDoc(d) {
+  return el("li", {},
+    el("a", { href: d.url, target: "_blank", rel: "noopener" },
+      el("span", { class: "pdf-badge", text: "PDF" }),
+      el("span", { text: d.title || "Документ" })
+    )
+  );
+}
+
+function buildVisit(v, id) {
+  const head = el("div", { class: "visit-head" },
+    el("span", { class: "visit-date", text: fmtDate(v.date) }),
+    v.title ? el("span", { class: "visit-title", text: v.title }) : null,
+    v.clinic ? el("div", { class: "visit-meta", text: v.clinic }) : null
+  );
+
+  const sec = el("section", { class: "visit", id }, head);
+  if (v.notes) sec.append(el("p", { class: "visit-notes", text: v.notes }));
+
+  if (v.videos && v.videos.length) {
+    sec.append(el("h3", { text: "Видео" }));
+    v.videos.forEach(x => sec.append(buildVideo(x)));
+  }
+  if (v.docs && v.docs.length) {
+    sec.append(el("h3", { text: "Документы" }));
+    sec.append(el("ul", { class: "docs" }, v.docs.map(buildDoc)));
+  }
+  if (!(v.videos && v.videos.length) && !(v.docs && v.docs.length) && !v.notes) {
+    sec.append(el("p", { class: "empty", text: "Материалы не добавлены." }));
+  }
+  return sec;
+}
+
+function render() {
+  const profile = document.getElementById("profile");
+  for (const [k, val] of Object.entries(DOG)) {
+    profile.append(el("div", {}, el("dt", { text: k }), el("dd", { text: val })));
+  }
+
+  const visits = [...VISITS].sort((a, b) => b.date.localeCompare(a.date)); // новые сверху
+  const root = document.getElementById("visits");
+  const toc = document.getElementById("toc");
+
+  if (!visits.length) {
+    root.append(el("p", { class: "empty", text: "Записей пока нет." }));
+    return;
+  }
+  toc.hidden = false;
+  visits.forEach((v, i) => {
+    const id = "visit-" + v.date + "-" + i;
+    toc.append(el("a", { href: "#" + id, text: fmtDate(v.date) }));
+    root.append(buildVisit(v, id));
+  });
+}
+
+render();
+</script>
+</body>
+</html>
