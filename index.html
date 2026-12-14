@@ -124,6 +124,20 @@
   .conv-error { font-size: 13px; color: #b3261e; }
   .dl-link { display: inline-block; margin-top: 6px; font-size: 13px; color: var(--accent); }
 
+  details.videos > summary {
+    cursor: pointer;
+    font-weight: 600;
+    color: var(--accent);
+    padding: 8px 14px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--accent-soft);
+    list-style-position: inside;
+  }
+  details.videos[open] > summary { margin-bottom: 14px; }
+  .video-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); gap: 16px; }
+  .video-list .video-item { margin: 0; }
+
   ul.docs { list-style: none; margin: 0; padding: 0; }
   ul.docs li { margin: 6px 0; }
   ul.docs a {
@@ -174,24 +188,146 @@
 const DOG = {
   "Кличка": "Хвостик",
   "Порода": "Австралийская овчарка",
-  "Дата рождения": "— заполнить —",
-  "Пол": "— заполнить —",
-  "Окрас": "— заполнить —",
-  "Чип / клеймо": "— заполнить —"
+  "Дата рождения": "13.09.2025",
+  "Пол": "Кобель"
 };
+
+/* Видео на Яндекс Диске: [id публичной ссылки yadi.sk/d/<id>, имя файла].
+   Время в подписи берётся из имени файла (ГГГГММДДЧЧММСС...). */
+const ydisk = list => list.map(([id, file]) => {
+  const m = /^\d{8}(\d{2})(\d{2})(\d{2})/.exec(file);
+  return { title: m ? `УЗИ, ${m[1]}:${m[2]}:${m[3]}` : file, url: "https://yadi.sk/d/" + id };
+});
+
+/* PDF лежат в папках pdf/Консультации и pdf/Анализы рядом с index.html.
+   consult([файл, ...])         — название берётся из имени файла;
+   labs([[файл, название], ...]) — название анализа задаётся вручную. */
+const consult = names => names.map(n => ({ folder: "Консультации", file: n, title: n.replace(/\.pdf$/i, "") }));
+const labs = items => items.map(([file, title]) => ({ folder: "Анализы", file, title }));
+
+const CLINIC = "Ветеринарная клиника «Свой доктор»";
 
 const VISITS = [
   {
-    date: "2026-12-01",                       // ГГГГ-ММ-ДД
-    title: "Пример обращения (заменить)",
-    clinic: "Клиника / врач",
-    notes: "Жалобы, осмотр, диагноз, назначения.\nМожно писать в несколько строк.",
-    videos: [
-      { title: "Пример видео", url: "https://disk.yandex.ru/d/hHiG_4uzFyjYEQ" }
-    ],
+    date: "2026-09-13",
+    title: "Приём",
+    docs: consult(["13.09 (прием).pdf"])
+  },
+  {
+    date: "2026-09-14",
+    title: "Анализы",
+    docs: labs([
+      ["ОАК СТАНДАРТНЫЙ 14.09.pdf", "Общий анализ крови (ОАК), стандартный"],
+      ["С-реактивный белок 14.09.pdf", "С-реактивный белок"]
+    ])
+  },
+  {
+    date: "2026-09-22",
+    title: "Анализы",
+    docs: labs([
+      ["ОАК СТАНДАРТНЫЙ 22.09.pdf", "Общий анализ крови (ОАК), стандартный"]
+    ])
+  },
+  {
+    date: "2026-10-01",
+    title: "Приём",
+    docs: consult(["01.10 (прием).pdf"])
+  },
+  {
+    date: "2026-11-20",
+    title: "УЗИ",
+    clinic: CLINIC,
+    videos: ydisk([
+      ["hHiG_4uzFyjYEQ", "202611201315081353ABD"],
+      ["dkG19F4f8g4QMA", "202611201315221354ABD"],
+      ["2CD-PyrAlAtfHg", "202611201317071355ABD"],
+      ["JZIsAmFDIDS_eQ", "202611201317121356ABD"],
+      ["hwCjhRO56c81tg", "202611201317201357ABD"],
+      ["j94Yz2nI82giFQ", "202611201317341358ABD"]
+    ])
+  },
+  {
+    date: "2026-11-21",
+    title: "Повторный приём, процедуры, стационар (1-й день)",
     docs: [
-      { title: "Пример PDF-документа", url: "https://example.com/document.pdf" }
+      ...consult(["21.11 (повторный прием).pdf", "21.11 (процедуры).pdf", "21.11 (стационар 1).pdf"]),
+      ...labs([
+        ["БХ 21.11.pdf", "Биохимия крови (БХ)"],
+        ["ОАК 13.09 (1).pdf", "Общий анализ крови (ОАК)"]   // файл назван «13.09», но в нём результат от 21.11.2026
+      ])
     ]
+  },
+  {
+    date: "2026-11-22",
+    title: "Стационар (2-й день), УЗИ",
+    clinic: CLINIC,
+    videos: ydisk([
+      ["X7Wile39NOz_6A", "202611221113350011ABD"],
+      ["r-AHn34UxsSVsQ", "202611221113380012ABD"],
+      ["NgXLS7JRxFpieQ", "202611221113510013ABD"],
+      ["r8RVmDK7wa2p3w", "202611221113540014ABD"],
+      ["Qv5D6Uj_UfVO4w", "202611221114040015ABD"],
+      ["-tSDVFHLmFeL5A", "202611221114190016ABD"],
+      ["wwQYtZKXgkDQpA", "202611221114250017ABD"],
+      ["hxJfn-0h1iZIKg", "202611221114280018ABD"],
+      ["bTGdZ-iaiorxrA", "202611221114310019ABD"],
+      ["NBCfYPy2ormHdw", "202611221114360020ABD"],
+      ["hmlfwxMewDAaxg", "202611221115190021ABD"],
+      ["isnwFzVjcW-XOA", "202611221116380025ABD"],
+      ["U442IGpxEHJqgg", "202611221116450026ABD"],
+      ["Xsr-UnTAcVTqvA", "202611221117060027ABD"],
+      ["cywvcJzioYyTXg", "202611221117150028ABD"],
+      ["0OdUkg2mZ49gjg", "202611221117250029ABD"],
+      ["1NrdVOoRNJ6p5Q", "202611221117560030ABD"]
+    ]),
+    docs: [
+      ...consult(["22.11 (стационар 2).pdf"]),
+      ...labs([
+        ["ОАК 13.09 (2).pdf", "Общий анализ крови (ОАК)"]   // файл назван «13.09», но в нём результат от 22.11.2026
+      ])
+    ]
+  },
+  {
+    date: "2026-11-23",
+    title: "Стационар (3-й день)",
+    docs: [
+      ...consult(["23.11 (стационар 3).pdf"]),
+      ...labs([
+        ["Диагностика инфекционных заболеваний методом ПЦР 23.11.pdf", "ПЦР: диагностика инфекционных заболеваний (кишечный профиль)"],
+        ["Паразитологическое исследование кала 23.11.pdf", "Паразитологическое исследование кала"]
+      ])
+    ]
+  },
+  {
+    date: "2026-11-24",
+    title: "Анализы",
+    docs: labs([
+      ["Паразитологическое исследование кала 24.11.pdf", "Паразитологическое исследование кала"]
+    ])
+  },
+  {
+    date: "2026-11-25",
+    title: "Анализы",
+    docs: labs([
+      ["Паразитологическое исследование кала 25.11.pdf", "Паразитологическое исследование кала"]
+    ])
+  },
+  {
+    date: "2026-11-29",
+    title: "Повторный приём, УЗИ",
+    clinic: CLINIC,
+    videos: ydisk([
+      ["8WIuYPimsgRBGg", "202611291212530764ABD"],
+      ["Z3lR6YEMSaxuvA", "202611291213060766ABD"],
+      ["aln9klzfkOzVlA", "202611291213130767ABD"],
+      ["2AIU1v_S6LomLw", "202611291213220768ABD"],
+      ["lQxuRR_witFvsA", "202611291214470769ABD"],
+      ["RJ9VDKf-09fEqA", "202611291214550770ABD"],
+      ["7JJsHT8Cr-EGjg", "202611291215040771ABD"],
+      ["dcApOY9os6nIoQ", "202611291215080772ABD"],
+      ["gukEQtvf2tMosA", "202611291215460773ABD"]
+    ]),
+    docs: consult(["29.11 (повторный прием).pdf"])
   }
 ];
 
@@ -365,7 +501,7 @@ function convertToMp4(url, ui) {
   return job;
 }
 
-function buildVideo(v) {
+function buildVideo(v, deferred) {
   const box = el("div", { class: "video-box" });
   const status = el("div", { class: "video-status", text: "Загрузка видео…" });
   box.append(status);
@@ -424,7 +560,7 @@ function buildVideo(v) {
     });
   };
 
-  (async () => {
+  const start = async () => {
     let src;
     try {
       src = await resolveDirectUrl(v.url);
@@ -442,18 +578,49 @@ function buildVideo(v) {
     video.addEventListener("loadedmetadata", () => status.remove());
     video.src = src;
     box.replaceChildren(video);
-  })();
+  };
 
+  if (deferred) return { node: wrap, start };
+  start();
   return wrap;
 }
 
+/* Запускаем fn, когда элемент приблизился к экрану (чтобы не грузить все видео сразу) */
+function whenVisible(node, fn) {
+  if (!("IntersectionObserver" in window)) { fn(); return; }
+  const io = new IntersectionObserver(entries => {
+    if (entries.some(e => e.isIntersecting)) { io.disconnect(); fn(); }
+  }, { rootMargin: "300px" });
+  io.observe(node);
+}
+
 function buildDoc(d) {
+  const href = d.url || ("pdf/" + [d.folder, d.file].filter(Boolean).map(encodeURIComponent).join("/"));
   return el("li", {},
-    el("a", { href: d.url, target: "_blank", rel: "noopener" },
+    el("a", { href, target: "_blank", rel: "noopener" },
       el("span", { class: "pdf-badge", text: "PDF" }),
       el("span", { text: d.title || "Документ" })
     )
   );
+}
+
+function buildVideos(videos) {
+  const details = el("details", { class: "videos" },
+    el("summary", { text: "Видео (" + videos.length + ")" })
+  );
+  const list = el("div", { class: "video-list" });
+  details.append(list);
+  let built = false;
+  details.addEventListener("toggle", () => {
+    if (!details.open || built) return;
+    built = true;
+    videos.forEach(x => {
+      const item = buildVideo(x, /* deferred */ true);
+      list.append(item.node);
+      whenVisible(item.node, item.start);
+    });
+  });
+  return details;
 }
 
 function buildVisit(v, id) {
@@ -468,11 +635,23 @@ function buildVisit(v, id) {
 
   if (v.videos && v.videos.length) {
     sec.append(el("h3", { text: "Видео" }));
-    v.videos.forEach(x => sec.append(buildVideo(x)));
+    sec.append(buildVideos(v.videos));
   }
   if (v.docs && v.docs.length) {
-    sec.append(el("h3", { text: "Документы" }));
-    sec.append(el("ul", { class: "docs" }, v.docs.map(buildDoc)));
+    // внутри дня: сначала консультации, потом анализы, прочее — «Документы»
+    const order = ["Консультации", "Анализы"];
+    const groups = new Map();
+    v.docs.forEach(d => {
+      const k = d.folder || "Документы";
+      if (!groups.has(k)) groups.set(k, []);
+      groups.get(k).push(d);
+    });
+    [...groups.keys()]
+      .sort((a, b) => (order.indexOf(a) + 1 || 99) - (order.indexOf(b) + 1 || 99))
+      .forEach(k => {
+        sec.append(el("h3", { text: k }));
+        sec.append(el("ul", { class: "docs" }, groups.get(k).map(buildDoc)));
+      });
   }
   if (!(v.videos && v.videos.length) && !(v.docs && v.docs.length) && !v.notes) {
     sec.append(el("p", { class: "empty", text: "Материалы не добавлены." }));
