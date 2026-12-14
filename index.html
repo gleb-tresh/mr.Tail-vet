@@ -196,7 +196,7 @@ const DOG = {
    Время в подписи берётся из имени файла (ГГГГММДДЧЧММСС...). */
 const ydisk = list => list.map(([id, file]) => {
   const m = /^\d{8}(\d{2})(\d{2})(\d{2})/.exec(file);
-  return { title: m ? `УЗИ, ${m[1]}:${m[2]}:${m[3]}` : file, url: "https://yadi.sk/d/" + id };
+  return { title: m ? `УЗИ, ${m[1]}:${m[2]}:${m[3]}` : file, url: "https://yadi.sk/d/" + id, format: "avi" };
 });
 
 /* PDF лежат в папках pdf/Консультации и pdf/Анализы рядом с index.html.
@@ -382,6 +382,7 @@ function loadScript(src) {
 }
 
 let ffmpegPromise = null;
+let ffLoaded = false;
 let onFfProgress = null;
 let ffQueue = Promise.resolve();       // один экземпляр ffmpeg обрабатывает одно видео за раз
 
@@ -468,9 +469,10 @@ function checkWorkerSupport() {
 function convertToMp4(url, ui) {
   const job = ffQueue.then(async () => {
     await checkWorkerSupport();
-    ui.status("Загрузка библиотеки ffmpeg (около 32 МБ при первом запуске)…");
+    if (!ffLoaded) ui.status("Загрузка библиотеки ffmpeg (около 32 МБ при первом запуске)…");
     ui.progress(0);
     const ff = await getFFmpeg();
+    ffLoaded = true;
 
     ui.status("Скачивание видео…");
     const direct = await resolveDirectUrl(url);
@@ -513,35 +515,37 @@ function buildVideo(v, deferred) {
 
   const playBlob = (blob, name) => {
     const url = URL.createObjectURL(blob);
-    const video = el("video", { controls: "", playsinline: "", autoplay: "" });
+    // без autoplay: иначе десятки роликов заиграли бы одновременно
+    const video = el("video", { controls: "", playsinline: "", preload: "metadata" });
     video.src = url;
     box.replaceChildren(video);
     box.style.background = "#000";
     wrap.append(el("a", { class: "dl-link", href: url, download: name, text: "Скачать преобразованный MP4" }));
   };
 
-  const showFallback = reason => {
+  /* Преобразование в MP4 в браузере. Запускается автоматически;
+     кнопка нужна только для повтора после ошибки. Ролики идут по очереди. */
+  const convert = () => {
     box.replaceChildren();
     box.style.background = "transparent";
 
-    const btn = el("button", { class: "btn", type: "button", text: "Преобразовать и воспроизвести" });
     const bar = el("div", { class: "progress", hidden: "" }, el("div"));
-    const info = el("div", { class: "conv-status" });
+    const info = el("div", { class: "conv-status", text: "В очереди на преобразование…" });
     const err = el("div", { class: "conv-error" });
+    const btn = el("button", { class: "btn", type: "button", text: "Повторить", hidden: "" });
+    const setPct = p => { bar.firstChild.style.width = Math.max(0, Math.min(100, p * 100)) + "%"; };
 
-    const fb = el("div", { class: "video-fallback" },
-      el("div", { text: "Браузер не может воспроизвести этот файл напрямую (скорее всего, это AVI). " + (reason || "") }),
-      el("div", { class: "hint", text: "Можно преобразовать его в MP4 прямо в браузере. При первом запуске скачается библиотека около 32 МБ, сам файл тоже загрузится целиком в память. Длинные ролики конвертируются медленно, на телефоне лучше не пробовать." }),
-      btn, bar, info, err,
+    box.append(el("div", { class: "video-fallback" },
+      el("div", { text: "Браузер не воспроизводит этот формат напрямую, преобразуем в MP4…" }),
+      bar, info, err, btn,
       el("div", {}, el("a", { href: v.url, target: "_blank", rel: "noopener", text: "Открыть или скачать оригинал" }))
-    );
-    box.append(fb);
+    ));
 
-    btn.addEventListener("click", async () => {
-      btn.disabled = true;
+    const run = async () => {
+      btn.hidden = true;
       err.textContent = "";
+      info.textContent = "В очереди на преобразование…";
       bar.hidden = false;
-      const setPct = p => { bar.firstChild.style.width = Math.max(0, Math.min(100, p * 100)) + "%"; };
       setPct(0);
       try {
         const blob = await convertToMp4(v.url, {
@@ -554,18 +558,24 @@ function buildVideo(v, deferred) {
         bar.hidden = true;
         info.textContent = "";
         err.textContent = "Не удалось преобразовать: " + (e && e.message ? e.message : e);
-        btn.disabled = false;
-        btn.textContent = "Повторить";
+        btn.hidden = false;
       }
-    });
+    };
+    btn.addEventListener("click", run);
+    run();
   };
 
   const start = async () => {
+    // AVI браузеры не воспроизводят: не тратим запрос на заведомо неудачную попытку
+    if (v.format === "avi" && !document.createElement("video").canPlayType("video/x-msvideo")) {
+      convert();
+      return;
+    }
     let src;
     try {
       src = await resolveDirectUrl(v.url);
     } catch (e) {
-      showFallback("Не удалось получить прямую ссылку на файл.");
+      convert();
       return;
     }
     const video = el("video", { controls: "", playsinline: "", preload: "metadata" });
@@ -573,7 +583,7 @@ function buildVideo(v, deferred) {
     video.addEventListener("error", () => {
       if (failed) return;
       failed = true;
-      showFallback();
+      convert();
     });
     video.addEventListener("loadedmetadata", () => status.remove());
     video.src = src;
@@ -583,15 +593,6 @@ function buildVideo(v, deferred) {
   if (deferred) return { node: wrap, start };
   start();
   return wrap;
-}
-
-/* Запускаем fn, когда элемент приблизился к экрану (чтобы не грузить все видео сразу) */
-function whenVisible(node, fn) {
-  if (!("IntersectionObserver" in window)) { fn(); return; }
-  const io = new IntersectionObserver(entries => {
-    if (entries.some(e => e.isIntersecting)) { io.disconnect(); fn(); }
-  }, { rootMargin: "300px" });
-  io.observe(node);
 }
 
 function buildDoc(d) {
@@ -617,7 +618,7 @@ function buildVideos(videos) {
     videos.forEach(x => {
       const item = buildVideo(x, /* deferred */ true);
       list.append(item.node);
-      whenVisible(item.node, item.start);
+      item.start();
     });
   });
   return details;
