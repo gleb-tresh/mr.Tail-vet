@@ -3,6 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Яндекс Диск отвечает 403 «Invalid Referer» на запросы со сторонних сайтов (github.io).
+     Не передаём Referer ни в fetch, ни в <video>. -->
+<meta name="referrer" content="no-referrer">
 <title>Хвостик — история болезни</title>
 <style>
   :root {
@@ -217,7 +220,7 @@ function fmtDate(iso) {
 /* Публичная ссылка Диска -> временная прямая ссылка на файл */
 async function resolveDirectUrl(url) {
   if (!isYandexPublic(url)) return url;
-  const r = await fetch(YA_API + encodeURIComponent(url));
+  const r = await fetch(YA_API + encodeURIComponent(url), { referrerPolicy: "no-referrer" });
   if (!r.ok) throw new Error("Yandex API " + r.status);
   const j = await r.json();
   if (!j.href) throw new Error("no href");
@@ -271,7 +274,7 @@ function getFFmpeg() {
 }
 
 async function downloadBytes(url, onProgress) {
-  const r = await fetch(url);
+  const r = await fetch(url, { referrerPolicy: "no-referrer" });
   if (!r.ok) throw new Error("скачивание файла: HTTP " + r.status);
   const total = +r.headers.get("content-length") || 0;
   if (total > MAX_BYTES) {
